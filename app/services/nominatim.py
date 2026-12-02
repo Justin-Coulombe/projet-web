@@ -12,23 +12,25 @@ class GeocodingIndisponible(Exception):
     pass
 
 
-def chercher_adresses(numero, rue, ville):
+def chercher_adresses(numero, rue, ville, *, recherche_libre=False):
     user_agent = os.getenv("NOMINATIM_USER_AGENT")
     if not user_agent:
         raise GeocodingIndisponible("NOMINATIM_USER_AGENT est manquant.")
 
-    parametres = urlencode({
-        "street": f"{numero} {rue}",
-        "city": ville,
-        "state": "Québec",
+    parametres = {
         "countrycodes": "ca",
         "format": "jsonv2",
         "addressdetails": 1,
         "accept-language": "fr",
-        "limit": 5,
-    })
+        "limit": 10,
+    }
+    if recherche_libre:
+        parametres["q"] = f"{numero} {rue}, {ville}, Québec"
+    else:
+        parametres.update(street=f"{numero} {rue}", city=ville, state="Québec")
+
     requete = Request(
-        f"{URL_RECHERCHE}?{parametres}",
+        f"{URL_RECHERCHE}?{urlencode(parametres)}",
         headers={"User-Agent": user_agent, "Accept-Language": "fr"},
     )
 
